@@ -1,0 +1,635 @@
+---
+title: "EXAMEN - MÓDULO PAQUETES AVANZADOS DE R"
+author: "Jazmin Sanchez"
+
+output:
+  html_document:
+    theme: flatly
+    toc: true
+    toc_float:
+     collapsed: true
+    number_sections: true
+    code_folding: hide
+    df_print: paged
+    highlight: tango
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  warning = FALSE,
+  message = FALSE
+)
+
+options(
+  tibble.print_min = 6L,
+  tibble.print_max = 6L
+)
+
+set.seed(1014)
+```
+
+```{css, echo=FALSE}
+
+body {
+  font-family: "Segoe UI", sans-serif;
+  line-height: 1.8;
+  font-size: 16px;
+  color: #0b1f3a;
+}
+
+/* Contenedor principal */
+.main-container {
+  max-width: 1150px !important;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* TOC lateral */
+#TOC {
+  background: #ffffff;
+  border: none;
+  padding-top: 15px;
+  padding-left: 5px;
+  font-size: 15px;
+  text-align: left;
+}
+
+/* Compactar elementos TOC */
+#TOC ul {
+  padding-left: 18px;
+}
+
+#TOC li {
+  margin-bottom: 6px;
+  line-height: 1.4;
+}
+
+/* Título principal documento */
+h1.title {
+  color: #0b2c74;
+  font-weight: 700;
+  font-size: 36px;
+  text-align: left;
+  margin-top: 35px;
+}
+
+/* Títulos principales de secciones */
+.section.level1 h1 {
+  color: #0b2c74;
+  font-weight: 700;
+  font-size: 32px;
+  margin-top: 45px;
+  border-bottom: 3px solid #33b5a5;
+  padding-bottom: 6px;
+}
+
+/* Subtítulos */
+h2 {
+  color: #0b2c74;
+  font-weight: 600;
+  font-size: 26px;
+  margin-top: 30px;
+  border-bottom: none;
+}
+
+/* Sub-subtítulos */
+h3 {
+  color: #1f4e79;
+  font-size: 21px;
+}
+
+/* Párrafos */
+p {
+  text-align: justify;
+}
+
+/* Autor y fecha */
+.author, .date {
+  font-size: 16px;
+  color: #0b1f3a;
+}
+
+/* Caja de preguntas */
+.question-box {
+  background-color: #f4f8fb;
+  border-left: 6px solid #33b5a5;
+  padding: 22px;
+  border-radius: 8px;
+  margin-top: 25px;
+  margin-bottom: 25px;
+}
+
+.question-box h2 {
+  margin-top: 0;
+  color: #0b2c74;
+}
+
+.question-box li {
+  margin-bottom: 6px;
+}
+
+/* Código */
+pre.sourceCode {
+  background-color: #f4f8fb !important;
+  border-left: 5px solid #33b5a5 !important;
+  border-radius: 6px;
+  padding: 14px;
+}
+
+/* Output */
+pre:not(.sourceCode) {
+  background-color: #ffffff !important;
+  border-left: 5px solid #33b5a5 !important;
+  border-radius: 6px;
+  padding: 14px;
+  color: #0b1f3a !important;
+}
+
+/* Texto código inline */
+code {
+  color: #0b1f3a !important;
+}
+```
+
+```{=html}
+<style>
+body {text-align: justify}
+</style>
+<p align="left">
+<img src="./IMAGES/uned_logo.jpg" width="220">
+</p>
+
+```
+
+# Introducción al Dataset
+
+El presente análisis utiliza el conjunto de datos **Crime Data from 2020 to Present**, publicado por el **Los Angeles Police Department (LAPD)** en el portal de datos abiertos de la ciudad de Los Ángeles.
+
+El dataset contiene registros de incidentes criminales ocurridos desde el año 2020, incluyendo información sobre fechas, tipo de delito, ubicación, características de las víctimas y otros elementos relevantes para el análisis de seguridad pública.
+
+Es importante considerar que los datos pueden presentar ciertas limitaciones, ya que parte de la información proviene de reportes transcritos manualmente y algunos registros geográficos incompletos aparecen con coordenadas `(0°, 0°)`. Además, el LAPD inició en 2024 una transición hacia el sistema **NIBRS**, por lo que este conjunto de datos se mantiene principalmente como referencia histórica.
+
+<div class="question-box">
+
+## Preguntas que guiarán el análisis
+
+- ¿Cómo ha evolucionado el número de crímenes desde 2020?
+- ¿Qué tipos de delitos son los más frecuentes?
+- ¿Qué zonas presentan mayor concentración de incidentes?
+- ¿Existen diferencias relevantes según sexo o edad de las víctimas?
+- ¿Qué delitos presentan mayor uso de armas?
+
+</div>
+
+# Carga de librerías y datos
+
+Este conjunto de datos contiene información sobre incidentes criminales reportados por el **Los Angeles Police Department (LAPD)** desde el año 2020 hasta la actualidad.
+```{r load-libraries}
+# Carga de librerías principales
+library(data.table)
+library(tidytable)
+library(ggplot2)
+library(lubridate)
+library(magrittr)
+```
+El dataset incluye:
+
+-   Información temporal de los incidentes (fecha y hora del crimen)
+-   Ubicación geográfica y áreas policiales de Los Ángeles
+-   Tipos y descripciones de delitos reportados
+-   Características de las víctimas (edad, sexo y ascendencia)
+-   Información relacionada con armas utilizadas
+-   Estado de los casos reportados
+-   Y otros elementos relevantes para el análisis de seguridad pública
+
+Este conjunto de datos resulta especialmente útil para aplicar técnicas de análisis exploratorio de datos, análisis temporal y visualización de información criminal.
+```{r load-data}
+# Carga del dataset
+crimeDT <- fread("./CSV/Crime_Data_from_2020_to_2024_20260507.csv")
+```
+# Exploración
+
+Antes de comenzar el análisis detallado, resulta importante realizar una exploración del conjunto de datos con el objetivo de comprender la estructura de las variables, identificar posibles valores faltantes y detectar inconsistencias que puedan afectar el análisis posterior.
+
+## Dimensiones y estructura del dataset
+
+```{r preview-data}
+# Visualización de las primeras filas
+head(crimeDT)
+
+# Dimensiones del dataset
+cat(
+  "Dimensiones del dataset:",
+  dim(crimeDT)[1], "filas y",
+  dim(crimeDT)[2], "columnas\n"
+)
+```
+En esta primera vista se observa que el conjunto de datos contiene una combinación de variables numéricas y categóricas relacionadas con los incidentes criminales y las víctimas. Asimismo, se identifican valores faltantes en determinadas variables, especialmente aquellas relacionadas con armas utilizadas y calles cruzadas, lo cual será tenido en cuenta en análisis posteriores.
+
+## Tipos de variables
+
+Se revisan los tipos de variables presentes en el conjunto de datos con el objetivo de comprender la estructura de la información y determinar el tratamiento adecuado para cada variable durante el análisis.
+
+```{r variable-types}
+sapply(crimeDT, class)
+```
+
+Se muestra una combinación de variables numéricas (`integer` y `numeric`) y categóricas (`character`). Las variables numéricas contienen información relacionada con edades, códigos y coordenadas geográficas, mientras que las variables categóricas corresponden principalmente a descripciones de delitos, áreas geográficas, estados de los casos y características de las víctimas.
+
+Asimismo, se identifica que algunas variables temporales como `Date Rptd` y `DATE OCC` se encuentran almacenadas como texto (`character`), por lo que podrían requerir transformaciones posteriores para facilitar análisis temporales más avanzados.
+
+## Valores faltantes
+
+Se analiza la presencia de valores faltantes dentro del conjunto de datos para identificar posibles limitaciones o variables con información incompleta.
+
+```{r missing-values}
+colSums(is.na(crimeDT))
+```
+
+A partir del análisis de valores faltantes, se observa que la mayoría de las variables principales no presentan datos ausentes. Sin embargo, existen columnas con una cantidad considerable de valores faltantes, especialmente aquellas relacionadas con delitos secundarios y armas utilizadas.
+
+La variable `Weapon Used Cd` presenta una elevada cantidad de registros vacíos, lo cual puede explicarse debido a que muchos incidentes reportados no involucran el uso de armas. Asimismo, las variables `Crm Cd 2`, `Crm Cd 3` y `Crm Cd 4` contienen una gran proporción de valores faltantes, ya que corresponden a delitos adicionales que no están presentes en todos los casos. También se detecta una pequeña cantidad de registros faltantes en la variable `Crm Cd 1`, correspondiente al delito principal, lo cual podría indicar registros incompletos o inconsistencias dentro de la base de datos.
+
+## Resumen estadístico de variables numéricas
+
+Se realiza un resumen estadístico de algunas variables numéricas relevantes del conjunto de datos, con el objetivo de identificar rangos de valores, posibles inconsistencias y posibles valores atípicos.
+```{r summary-numeric}
+summary( crimeDT[, .(`Vict Age`, LAT, LON, `TIME OCC`)] )
+```
+Se observa una amplia dispersión en la edad de las víctimas, así como la presencia de posibles valores atípicos y coordenadas geográficas que podrían requerir validación adicional.
+
+## Identificación de inconsistencias
+
+Con el objetivo de evaluar la calidad del conjunto de datos, se revisan posibles registros inconsistentes o potencialmente inválidos en variables relevantes para el análisis.
+
+### Registros con edades negativas
+
+```{r invalid-age}
+crimeDT[ `Vict Age` < 0, .N ]
+```
+
+### Registros con edades iguales a cero
+
+```{r zero-age}
+crimeDT[ `Vict Age` == 0, .N ]
+```
+
+### Registros con coordenadas inválidas
+
+```{r invalid-coordinates}
+crimeDT[ LAT == 0 | LON == 0, .N ]
+```
+
+### Registros con hora inválida
+
+```{r invalid-time}
+crimeDT[ `TIME OCC` < 0 | `TIME OCC` > 2359, .N ]
+```
+
+A partir de la revisión de inconsistencias, se identifican registros con edades negativas y coordenadas geográficas inválidas, los cuales podrían corresponder a errores de captura o registros incompletos.
+
+Asimismo, se observa una cantidad considerable de registros con edad igual a cero. Debido a que este valor podría representar edades desconocidas o no reportadas, dichos registros no serán eliminados inicialmente del conjunto de datos.
+
+Por otro lado, no se detectaron registros con horarios fuera del rango válido, lo cual indica consistencia en la variable temporal `TIME OCC`.
+
+# Limpieza y transformación de datos
+
+En esta fase se permite estructurar, filtrar, ordenar y corregir conjuntos de datos de manera eficiente y legible. 
+
+## Tratamiento de registros inválidos
+
+Con el objetivo de mejorar la calidad del análisis, se eliminan registros con edades negativas y coordenadas geográficas inválidas (`LAT = 0` o `LON = 0`), ya que podrían corresponder a errores de captura o registros incompletos.
+
+```{r clean-invalid}
+crime_clean <- crimeDT[ `Vict Age` >= 0 & LAT != 0 & LON != 0 ]
+```
+
+```{r clean-dimensions}
+cat( "Dimensiones del dataset limpio:", 
+     dim(crime_clean)[1], "filas y", dim(crime_clean)[2], "columnas" )
+
+cat( "Registros eliminados:", nrow(crimeDT) - nrow(crime_clean) )
+```
+
+## Transformación de variables temporales
+
+Las variables de fecha se transforman al formato `Date` para facilitar análisis temporales posteriores.
+
+```{r transform-dates}
+# Diccionario para convertir meses en inglés a número
+month_map <- c(
+  Jan = "01", Feb = "02", Mar = "03", Apr = "04",
+  May = "05", Jun = "06", Jul = "07", Aug = "08",
+  Sep = "09", Oct = "10", Nov = "11", Dec = "12"
+)
+
+# Separar DATE OCC en año, mes y día
+crime_clean[ ,
+  c("occ_year", "occ_month_txt", "occ_day") := tstrsplit
+  (`DATE OCC`, " ", keep = 1:3)]
+
+# Crear fecha de ocurrencia en formato Date
+crime_clean[ ,
+  DATE_OCC_DATE := as.IDate
+  ( paste(occ_year, month_map
+  [occ_month_txt], occ_day, sep = "-") )]
+
+# Separar Date Rptd en año, mes y día
+crime_clean[ ,
+  c("rpt_year", "rpt_month_txt", "rpt_day") := tstrsplit
+  (`Date Rptd`, " ", keep = 1:3) ]
+
+# Crear fecha de reporte en formato Date
+crime_clean[ ,
+  DATE_RPTD_DATE := as.IDate(
+    paste(rpt_year, month_map[rpt_month_txt], rpt_day, sep = "-") )]
+
+# Verificación
+crime_clean[ ,
+  .(`DATE OCC`, DATE_OCC_DATE, `Date Rptd`, DATE_RPTD_DATE)
+][1:6]
+```
+Las variables de fecha fueron transformadas desde formato texto hacia formato fecha. Para ello, se separaron los componentes de año, mes y día, descartando la parte horaria incluida en el campo original. Esta transformación permitirá realizar análisis temporales por año, mes y día de ocurrencia. Por último en el codigo posterior eliminaremos columnas auxiliares para tener un dataset limpio visualmente.
+```{r remove-helper-date-columns}
+# Eliminar columnas auxiliares
+crime_clean[ ,
+  c("occ_year", "occ_month_txt", "occ_day",
+    "rpt_year", "rpt_month_txt", "rpt_day") := NULL ]
+
+# Comprobar
+names(crime_clean)
+```
+
+Durante la exploración de la variable `Vict Sex` se identificaron categorías no documentadas oficialmente, como el valor `H` y registros vacíos, lo cual evidencia posibles inconsistencias en la captura o codificación de los datos.
+
+```{r clean-vict-sex}
+crime_clean <- crime_clean %>%
+  filter(`Vict Sex` %in% c("F", "M", "X"))
+```
+Para el análisis principal se conserva "F", "M", "X" que aportan más.
+
+## Tratamiento de valores faltantes
+
+Se identifican valores faltantes principalmente en variables relacionadas con armas utilizadas y delitos secundarios (`Crm Cd 2`, `Crm Cd 3` y `Crm Cd 4`).
+
+Debido a que la ausencia de estos valores puede estar asociada a la naturaleza de determinados incidentes y no necesariamente a errores de captura, dichos registros no serán eliminados del conjunto de datos.
+
+Asimismo, se conservarán los registros con edades iguales a cero, ya que podrían representar casos donde la edad de la víctima no fue reportada o es desconocida.
+
+# Análisis exploratorio de datos
+
+En esta sección se realiza un análisis descriptivo y visual del conjunto de datos con el objetivo de identificar patrones temporales, distribución de delitos y características relevantes de los incidentes criminales reportados en la ciudad de Los Ángeles.
+
+## Evolución de crímenes por año
+
+Se analiza la evolución del número de incidentes registrados a lo largo del tiempo con el objetivo de identificar posibles tendencias en la cantidad de delitos reportados.
+
+```{r crimes-by-year}
+crime_clean[ , .N,
+  by = .(Year = year(DATE_OCC_DATE)) ][ order(Year) ]
+```
+
+```{r plot-crimes-year}
+crime_clean[
+  ,
+  .N,
+  by = .(Year = year(DATE_OCC_DATE))
+] |>
+ggplot(
+  aes(
+    x = Year,
+    y = N,
+    group = 1
+  )
+) +
+  geom_line(
+    color = "#0b2c74",
+    linewidth = 1.2
+  ) +
+  geom_point(
+    color = "#33b5a5",
+    size = 3
+  ) +
+  scale_x_continuous(
+    breaks = 2020:2024
+  ) +
+  labs(
+    title = "Número de crímenes por año",
+    x = "Año",
+    y = "Cantidad de incidentes"
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(face = "bold",
+    hjust = 0.5),
+    axis.title = element_text(face = "bold")
+  )
+```
+
+A partir del análisis temporal se observa un incremento progresivo en la cantidad de incidentes reportados entre 2020 y 2022. Posteriormente, en 2023 los registros se mantienen relativamente estables.
+
+Sin embargo, en 2024 se aprecia una disminución considerable en el número de incidentes registrados. Esta reducción podría no reflejar necesariamente una disminución real de la criminalidad, sino estar asociada a factores relacionados con la cobertura temporal del conjunto de datos o con la transición del LAPD hacia el nuevo sistema de reporte NIBRS mencionada anteriormente.
+
+Por ello, los resultados correspondientes a 2024 deben interpretarse con cautela.
+
+## Tipos de delitos más frecuentes
+
+Se analizan los delitos con mayor frecuencia dentro del conjunto de datos con el objetivo de identificar las categorías criminales predominantes en la ciudad de Los Ángeles.
+
+```{r top-crimes}
+top_crimes <- crime_clean[ , .N, by = `Crm Cd Desc`][
+  order(-N) ][1:10]
+
+top_crimes
+```
+
+```{r plot-top-crimes}
+ggplot(
+  top_crimes,
+  aes(
+    x = reorder(`Crm Cd Desc`, N),
+    y = N
+  )
+) +
+  geom_col(
+    fill = "#1f4e79"
+  ) +
+  coord_flip() +
+  labs(
+    title = "Delitos más frecuentes",
+    x = "Tipo de delito",
+    y = "Cantidad de incidentes"
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(
+      face = "bold",
+      hjust = 0.5
+    ),
+    axis.title = element_text(face = "bold"),
+  axis.text.y = element_text(size = 6)
+  )
+```
+
+A partir del análisis de frecuencia de delitos, se observa que el robo de vehículos (`VEHICLE - STOLEN`) representa la categoría criminal con mayor número de incidentes registrados dentro del conjunto de datos.
+
+Asimismo, destacan otros delitos frecuentes relacionados con robos, asaltos y vandalismo, como `BATTERY - SIMPLE ASSAULT`, `BURGLARY FROM VEHICLE` y `THEFT OF IDENTITY`.
+
+En general, se aprecia una elevada presencia de delitos patrimoniales y contra la propiedad, especialmente aquellos vinculados a vehículos y hurtos menores, lo cual podría indicar patrones urbanos asociados a zonas con alta densidad vehicular y actividad comercial.
+
+## Distribución por sexo y edad de las víctimas
+
+Se analizan las características demográficas de las víctimas, particularmente la distribución por sexo y edad, con el objetivo de identificar posibles patrones asociados a los incidentes criminales reportados.
+
+```{r boxplot-age-sex}
+crime_clean %>%
+  filter(`Vict Age` > 0) %>%
+  ggplot(
+    aes(
+      x = `Vict Sex`,
+      y = `Vict Age`,
+      fill = `Vict Sex`
+    )
+  ) +
+  geom_boxplot() +
+  labs(
+    title = "Distribución de edad según sexo",
+    x = "Sexo",
+    y = "Edad"
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(
+      face = "bold",
+      hjust = 0.5
+    ),
+    axis.title = element_text(face = "bold"),
+    legend.position = "none"
+  )
+```
+
+La distribución de edades según sexo muestra comportamientos relativamente similares entre víctimas masculinas `M` y femeninas `F`, concentrándose principalmente en edades adultas jóvenes y medias.
+
+En ambos grupos se observan valores atípicos correspondientes a edades avanzadas, aunque la mayor parte de los incidentes se concentra aproximadamente entre los 25 y 50 años.
+
+Por otro lado, la categoría `X`, correspondiente a sexo desconocido o no especificado, presenta una distribución considerablemente más concentrada y con una elevada presencia de valores atípicos, lo cual podría estar asociado a inconsistencias o limitaciones en el registro de la información.
+
+## Áreas con mayor concentración de incidentes
+
+Se analiza la distribución de incidentes según las diferentes áreas policiales de Los Ángeles con el objetivo de identificar las zonas con mayor concentración de delitos reportados.
+
+```{r top-areas}
+top_areas <- crime_clean %>%
+  count(`AREA NAME`, sort = TRUE) %>%
+  slice(1:10)
+
+top_areas
+```
+
+```{r plot-top-areas}
+top_areas %>%
+  ggplot(
+    aes(
+      x = reorder(`AREA NAME`, n),
+      y = n
+    )
+  ) +
+  geom_col(
+    fill = "#1f4e79"
+  ) +
+  coord_flip() +
+  labs(
+    title = "Áreas con mayor cantidad de incidentes",
+    x = "Área policial",
+    y = "Cantidad de incidentes"
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(
+      face = "bold",
+      hjust = 0.5
+    ),
+    axis.title = element_text(face = "bold"),
+  axis.text.y = element_text(size = 7)
+  )
+```
+
+El análisis geográfico muestra que el área policial `Central` concentra la mayor cantidad de incidentes reportados dentro del conjunto de datos.
+
+Asimismo, otras zonas como `77th Street`, `Pacific`, `Southwest` y `Hollywood` presentan también elevados niveles de criminalidad reportada.
+
+La concentración de incidentes en estas áreas podría estar asociada a factores como densidad poblacional, actividad comercial, movilidad urbana y alta afluencia de personas, especialmente en sectores céntricos y turísticos de la ciudad.
+
+## Uso de armas en los incidentes
+
+Se analiza la presencia y tipo de armas utilizadas en los incidentes criminales reportados, con el objetivo de identificar los elementos más frecuentemente asociados a delitos violentos.
+
+```{r top-weapons}
+top_weapons <- crime_clean %>%
+  filter(!is.na(`Weapon Used Cd`)) %>%
+  count(`Weapon Desc`, sort = TRUE) %>%
+  slice(1:10)
+
+top_weapons
+```
+
+```{r plot-top-weapons}
+top_weapons %>%
+  ggplot(
+    aes(
+      x = reorder(`Weapon Desc`, n),
+      y = n
+    )
+  ) +
+  geom_col(
+    fill = "#1f4e79"
+  ) +
+  coord_flip() +
+  labs(
+    title = "Armas más utilizadas en los incidentes",
+    x = "Tipo de arma",
+    y = "Cantidad de incidentes"
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(
+      face = "bold",
+      hjust = 0.5
+    ),
+    axis.title = element_text(face = "bold"),
+    axis.text.y = element_text(size = 6)
+  )
+```
+
+El análisis de las armas utilizadas en los incidentes muestra que la categoría más frecuente corresponde a `STRONG-ARM (HANDS, FIST, FEET OR BODILY FORCE)`, lo cual indica una elevada presencia de agresiones físicas directas sin uso de armas convencionales.
+
+Asimismo, aparecen con frecuencia categorías como `UNKNOWN WEAPON/OTHER WEAPON`, `VERBAL THREAT` y armas de fuego (`HAND GUN`, `SEMI-AUTOMATIC PISTOL`), aunque en una proporción considerablemente menor.
+
+En general, los resultados sugieren que una parte importante de los incidentes registrados involucra violencia interpersonal directa más que el uso de armas letales.
+
+# Conclusiones
+
+El análisis exploratorio realizado sobre los incidentes criminales reportados en la ciudad de Los Ángeles permitió identificar patrones relevantes relacionados con la evolución temporal de los delitos, las zonas con mayor concentración de incidentes y las características de las víctimas.
+
+Los resultados muestran que los delitos relacionados con robo de vehículos y agresiones físicas representan una parte importante de los incidentes registrados. Asimismo, las áreas centrales y de mayor actividad urbana concentran la mayor cantidad de reportes criminales.
+
+En relación con las víctimas, se observó una mayor concentración de incidentes en edades adultas jóvenes y medias, con distribuciones relativamente similares entre hombres y mujeres.
+
+Por otro lado, el análisis también permitió detectar inconsistencias y valores faltantes en determinadas variables, especialmente en categorías relacionadas con armas utilizadas y codificación del sexo de las víctimas, lo cual evidencia la importancia de realizar procesos previos de limpieza y validación de datos antes del análisis.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
